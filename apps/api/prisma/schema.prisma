@@ -1,0 +1,442 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  STUDENT
+  LECTURER
+  ADMIN
+}
+
+enum LectureStatus {
+  REGISTERED
+  UPLOADED
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum TranscriptType {
+  ORIGINAL
+  CLEAN_ACADEMIC
+}
+
+enum NoteType {
+  DETAILED
+  SUMMARY
+}
+
+enum ResourceStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+enum JobStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum QuizQuestionType {
+  MCQ
+  TRUE_FALSE
+  SHORT_ANSWER
+  EXPLANATORY
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+}
+
+enum EmbeddingSourceType {
+  TRANSCRIPT_SEGMENT
+  DETAILED_NOTE
+  SUMMARY
+}
+
+model User {
+  id            String             @id @default(cuid())
+  externalLmsId String             @unique @map("external_lms_id")
+  email         String             @unique
+  fullName      String             @map("full_name")
+  passwordHash  String             @map("password_hash")
+  role          UserRole           @default(STUDENT)
+  createdAt     DateTime           @default(now()) @map("created_at")
+  updatedAt     DateTime           @updatedAt @map("updated_at")
+
+  enrollments   CourseEnrollment[]
+  conversations AiConversation[]
+
+  @@map("users")
+}
+
+model Course {
+  id             String             @id @default(cuid())
+  externalLmsId  String             @unique @map("external_lms_id")
+  code           String             @unique
+  title          String
+  department     String
+  level          String
+  vocabularyJson Json               @default("[]") @map("vocabulary_json")
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
+
+  enrollments    CourseEnrollment[]
+  lectures       Lecture[]
+  embeddings     LectureEmbedding[]
+  conversations  AiConversation[]
+
+  @@map("courses")
+}
+
+model CourseEnrollment {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  courseId  String   @map("course_id")
+  role      UserRole @default(STUDENT)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([userId])
+  @@index([courseId])
+  @@map("course_enrollments")
+}
+
+model Lecture {
+  id                    String        @id @default(cuid())
+  courseId              String        @map("course_id")
+  externalLmsLectureId  String?       @map("external_lms_lecture_id")
+  title                 String
+  description           String?
+  lecturerRef           String?       @map("lecturer_ref")
+  originalFileName      String?       @map("original_file_name")
+  mimeType              String?       @map("mime_type")
+  fileSizeBytes         Int?          @map("file_size_bytes")
+  contentHash           String?       @map("content_hash")
+  storageKey            String?       @map("storage_key")
+  processedAudioPath    String?       @map("processed_audio_path")
+  durationSeconds       Float?        @map("duration_seconds")
+  status                LectureStatus @default(REGISTERED)
+  isDemoCached          Boolean       @default(false) @map("is_demo_cached")
+  createdAt             DateTime      @default(now()) @map("created_at")
+  updatedAt             DateTime      @updatedAt @map("updated_at")
+
+  course        Course                @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  transcripts   Transcript[]
+  notes         LectureNote[]
+  topics        LectureTopic[]
+  announcements LectureAnnouncement[]
+  assignments   LectureAssignment[]
+  embeddings    LectureEmbedding[]
+  jobs          LectureJob[]
+  quizQuestions QuizQuestion[]
+  flashcards    Flashcard[]
+  conversations AiConversation[]
+  modelRuns     ModelRun[]
+
+  @@index([courseId, status])
+  @@index([contentHash])
+  @@map("lectures")
+}
+
+model Transcript {
+  id                String         @id @default(cuid())
+  lectureId         String         @map("lecture_id")
+  type              TranscriptType
+  version           Int            @default(1)
+  fullText          String         @map("full_text")
+  language          String?        @default("en")
+  provider          String
+  model             String
+  processingVersion String         @default("1.0") @map("processing_version")
+  status            ResourceStatus @default(COMPLETED)
+  metadataJson      Json?          @map("metadata_json")
+  createdAt         DateTime       @default(now()) @map("created_at")
+
+  lecture           Lecture             @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+  segments          TranscriptSegment[]
+
+  @@unique([lectureId, type, version])
+  @@index([lectureId, type])
+  @@map("transcripts")
+}
+
+model TranscriptSegment {
+  id                 String   @id @default(cuid())
+  transcriptId       String   @map("transcript_id")
+  segmentIndex       Int      @map("segment_index")
+  chunkIndex         Int?     @map("chunk_index")
+  startSeconds       Float    @map("start_seconds")
+  endSeconds         Float    @map("end_seconds")
+  text               String
+  speakerLabel       String?  @map("speaker_label")
+  confidence         Float?
+  isUncertain        Boolean  @default(false) @map("is_uncertain")
+  uncertaintyReason  String?  @map("uncertainty_reason")
+  normalizationNotes Json?    @map("normalization_notes")
+
+  transcript         Transcript         @relation(fields: [transcriptId], references: [id], onDelete: Cascade)
+  embeddings         LectureEmbedding[]
+
+  @@index([transcriptId, segmentIndex])
+  @@index([transcriptId, startSeconds])
+  @@map("transcript_segments")
+}
+
+model LectureNote {
+  id                String         @id @default(cuid())
+  lectureId         String         @map("lecture_id")
+  noteType          NoteType       @map("note_type")
+  version           Int            @default(1)
+  contentJson       Json           @map("content_json")
+  provider          String
+  model             String
+  processingVersion String         @default("1.0") @map("processing_version")
+  status            ResourceStatus @default(COMPLETED)
+  createdAt         DateTime       @default(now()) @map("created_at")
+
+  lecture           Lecture        @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+
+  @@unique([lectureId, noteType, version])
+  @@index([lectureId, noteType])
+  @@map("lecture_notes")
+}
+
+model LectureTopic {
+  id                String   @id @default(cuid())
+  lectureId         String   @map("lecture_id")
+  orderIndex        Int      @map("order_index")
+  title             String
+  description       String
+  startSeconds      Float    @map("start_seconds")
+  endSeconds        Float    @map("end_seconds")
+  provider          String
+  model             String
+  processingVersion String   @default("1.0") @map("processing_version")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  lecture           Lecture  @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+
+  @@index([lectureId, orderIndex])
+  @@map("lecture_topics")
+}
+
+model LectureAnnouncement {
+  id                String   @id @default(cuid())
+  lectureId         String   @map("lecture_id")
+  content           String
+  verbatimExcerpt   String?  @map("verbatim_excerpt")
+  sourceTimestamp   Float?   @map("source_timestamp")
+  provider          String
+  model             String
+  processingVersion String   @default("1.0") @map("processing_version")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  lecture           Lecture  @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+
+  @@index([lectureId])
+  @@map("lecture_announcements")
+}
+
+model LectureAssignment {
+  id                String   @id @default(cuid())
+  lectureId         String   @map("lecture_id")
+  title             String
+  instructions      String
+  dueDateStated     String?  @map("due_date_stated")
+  sourceTimestamp   Float?   @map("source_timestamp")
+  provider          String
+  model             String
+  processingVersion String   @default("1.0") @map("processing_version")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  lecture           Lecture  @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+
+  @@index([lectureId])
+  @@map("lecture_assignments")
+}
+
+model LectureEmbedding {
+  id                String                       @id @default(cuid())
+  lectureId         String                       @map("lecture_id")
+  courseId          String                       @map("course_id")
+  segmentId         String?                      @map("segment_id")
+  sourceType        EmbeddingSourceType          @default(TRANSCRIPT_SEGMENT) @map("source_type")
+  content           String
+  topic             String?
+  startSeconds      Float                        @default(0) @map("start_seconds")
+  endSeconds        Float                        @default(0) @map("end_seconds")
+  embedding         Unsupported("vector(768)")?
+  provider          String
+  model             String
+  processingVersion String                       @default("1.0") @map("processing_version")
+  createdAt         DateTime                     @default(now()) @map("created_at")
+
+  lecture           Lecture            @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+  course            Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  segment           TranscriptSegment? @relation(fields: [segmentId], references: [id], onDelete: SetNull)
+
+  @@index([courseId, lectureId])
+  @@index([lectureId, sourceType])
+  @@map("lecture_embeddings")
+}
+
+model LectureJob {
+  id                 String    @id @default(cuid())
+  lectureId          String    @map("lecture_id")
+  idempotencyKey     String    @unique @map("idempotency_key")
+  bullmqJobId        String?   @map("bullmq_job_id")
+  jobType            String    @default("lecture.process") @map("job_type")
+  status             JobStatus @default(QUEUED)
+  currentStep        String    @default("queued") @map("current_step")
+  completedStepsJson Json      @default("[]") @map("completed_steps_json")
+  progress           Int       @default(0)
+  attempts           Int       @default(0)
+  maxAttempts        Int       @default(3) @map("max_attempts")
+  errorCode          String?   @map("error_code")
+  errorMessage       String?   @map("error_message")
+  checkpointDataJson Json?     @map("checkpoint_data_json")
+  startedAt          DateTime? @map("started_at")
+  completedAt        DateTime? @map("completed_at")
+  failedAt           DateTime? @map("failed_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  lecture            Lecture   @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+
+  @@index([lectureId, status])
+  @@index([status, createdAt])
+  @@map("lecture_jobs")
+}
+
+model QuizQuestion {
+  id                String           @id @default(cuid())
+  lectureId         String           @map("lecture_id")
+  questionType      QuizQuestionType @map("question_type")
+  question          String
+  optionsJson       Json             @default("[]") @map("options_json")
+  correctAnswer     String           @map("correct_answer")
+  explanation       String
+  topic             String?
+  sourceTimestamp   Float?           @map("source_timestamp")
+  provider          String
+  model             String
+  processingVersion String           @default("1.0") @map("processing_version")
+  createdAt         DateTime         @default(now()) @map("created_at")
+
+  lecture           Lecture          @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+
+  @@index([lectureId, questionType])
+  @@map("quiz_questions")
+}
+
+model Flashcard {
+  id                String   @id @default(cuid())
+  lectureId         String   @map("lecture_id")
+  front             String
+  back              String
+  topic             String?
+  sourceTimestamp   Float?   @map("source_timestamp")
+  provider          String
+  model             String
+  processingVersion String   @default("1.0") @map("processing_version")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  lecture           Lecture  @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+
+  @@index([lectureId])
+  @@map("flashcards")
+}
+
+model AiConversation {
+  id        String      @id @default(cuid())
+  userId    String      @map("user_id")
+  courseId  String      @map("course_id")
+  lectureId String?     @map("lecture_id")
+  title     String
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course    Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lecture   Lecture?    @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+  messages  AiMessage[]
+
+  @@index([userId, courseId])
+  @@index([userId, lectureId])
+  @@map("ai_conversations")
+}
+
+model AiMessage {
+  id                 String         @id @default(cuid())
+  conversationId     String         @map("conversation_id")
+  role               MessageRole
+  content            String
+  generalExplanation String?        @map("general_explanation")
+  grounded           Boolean?
+  sourcesJson        Json?          @map("sources_json")
+  provider           String?
+  model              String?
+  createdAt          DateTime       @default(now()) @map("created_at")
+
+  conversation       AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("ai_messages")
+}
+
+model ModelRun {
+  id                String         @id @default(cuid())
+  lectureId         String?        @map("lecture_id")
+  operationType     String         @map("operation_type")
+  provider          String
+  model             String
+  modelVersion      String?        @map("model_version")
+  processingVersion String         @default("1.0") @map("processing_version")
+  wasFallback       Boolean        @default(false) @map("was_fallback")
+  status            ResourceStatus @default(COMPLETED)
+  failureReason     String?        @map("failure_reason")
+  createdAt         DateTime       @default(now()) @map("created_at")
+
+  lecture           Lecture?        @relation(fields: [lectureId], references: [id], onDelete: SetNull)
+  usages            ProviderUsage[]
+
+  @@index([lectureId, operationType])
+  @@index([provider, createdAt])
+  @@map("model_runs")
+}
+
+model ProviderUsage {
+  id                   String   @id @default(cuid())
+  modelRunId           String   @map("model_run_id")
+  provider             String
+  model                String
+  modelVersion         String?  @map("model_version")
+  operationType        String   @map("operation_type")
+  inputTokens          Int?     @map("input_tokens")
+  outputTokens         Int?     @map("output_tokens")
+  audioDurationSeconds Float?   @map("audio_duration_seconds")
+  processingDurationMs Int      @map("processing_duration_ms")
+  status               String
+  estimatedCostUsd     Float?   @map("estimated_cost_usd")
+  failureReason        String?  @map("failure_reason")
+  createdAt            DateTime @default(now()) @map("created_at")
+
+  modelRun             ModelRun @relation(fields: [modelRunId], references: [id], onDelete: Cascade)
+
+  @@index([provider, operationType])
+  @@index([createdAt])
+  @@map("provider_usage")
+}

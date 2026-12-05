@@ -1,0 +1,33 @@
+{
+  "description": "Template manifest for Nigerian academic speech recognition benchmarking (UI DLC). Add 10-20 permissioned audio files under benchmarks/samples/ with manually verified verbatim reference transcripts.",
+  "course_code": "CSC201",
+  "vocabulary": [
+    "Algorithm",
+    "Data Structure",
+    "Recursion",
+    "Binary Tree",
+    "Base Case",
+    "Polymorphism",
+    "Encapsulation",
+    "Stack Overflow",
+    "University of Ibadan"
+  ],
+  "samples": [
+    {
+      "id": "ng-academic-01",
+      "category": "nigerian_formal_english",
+      "audio_path": "benchmarks/samples/sample_01.mp3",
+      "reference_transcript": "Good morning class, today we will examine data structures and recursion in detail.",
+      "academic_terms": ["data structures", "recursion"],
+      "notes": "Replace with a permissioned Nigerian lecturer recording."
+    },
+    {
+      "id": "ng-pidgin-code-switch-02",
+      "category": "english_pidgin_code_switching",
+      "audio_path": "benchmarks/samples/sample_02.mp3",
+      "reference_transcript": "Recursion na when function dey call itself until e reach base case. Make sure you submit the assignment wey I give una on Friday.",
+      "academic_terms": ["recursion", "function", "base case"],
+      "notes": "Replace with a permissioned Nigerian Pidgin / English code-switching recording."
+    }
+  ]
+}

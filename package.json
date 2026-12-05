@@ -1,0 +1,31 @@
+{
+  "name": "lecturemind-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI-Powered Learning Companion for University of Ibadan Distance Learning Centre",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "infra:up": "docker compose up -d postgres redis minio minio-init",
+    "infra:down": "docker compose down",
+    "infra:reset": "docker compose down -v && docker compose up -d postgres redis minio minio-init",
+    "infra:logs": "docker compose logs -f postgres redis minio",
+    "db:generate": "npm --workspace apps/api run prisma:generate",
+    "db:migrate": "npm --workspace apps/api run prisma:migrate:dev",
+    "db:migrate:deploy": "npm --workspace apps/api run prisma:migrate:deploy",
+    "db:seed": "npm --workspace apps/api run prisma:seed",
+    "db:validate": "npm --workspace apps/api run prisma:validate",
+    "dev:api": "npm --workspace apps/api run start:dev",
+    "dev:web": "npm --workspace apps/web run dev",
+    "dev:ai": "cd apps/ai-service && .venv/bin/uvicorn app.main:app --reload --port 8000",
+    "typecheck": "npm --workspace apps/api run typecheck && npm --workspace apps/web run typecheck",
+    "lint": "npm --workspace apps/api run lint && npm --workspace apps/web run lint",
+    "test:api": "npm --workspace apps/api run test",
+    "test:api:int": "npm --workspace apps/api run test:integration",
+    "test:api:e2e": "npm --workspace apps/api run test:e2e",
+    "test:ai": "cd apps/ai-service && .venv/bin/pytest -v",
+    "build": "npm --workspace apps/api run build && npm --workspace apps/web run build"
+  }
+}

@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+apps/ai-service/.venv/
+apps/ai-service/__pycache__/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Build outputs
+dist/
+.next/
+build/
+coverage/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Local storage & temp audio
+storage/
+tmp/
+*.log
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/

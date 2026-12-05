@@ -1,0 +1,79 @@
+name: CI — LectureMind AI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  api-and-web-checks:
+    name: NestJS API & Next.js Web Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Validate Prisma schema & generate client
+        env:
+          DATABASE_URL: postgresql://lecturemind:lecturemind@localhost:5432/lecturemind?schema=public
+        run: |
+          npm --workspace apps/api run prisma:validate
+          npm --workspace apps/api run prisma:generate
+
+      - name: TypeScript type checking
+        run: npm run typecheck
+
+      - name: Lint checks
+        run: npm run lint
+
+      - name: Run NestJS unit tests
+        run: npm --workspace apps/api run test
+
+      - name: Run NestJS integration & API tests
+        run: npm --workspace apps/api run test:integration
+
+      - name: Build API and Web applications
+        run: npm run build
+
+  ai-service-checks:
+    name: Python FastAPI AI Service Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: apps/ai-service/requirements.txt
+
+      - name: Install Python dependencies
+        working-directory: apps/ai-service
+        run: pip install -r requirements.txt
+
+      - name: Lint & format check (Ruff)
+        working-directory: apps/ai-service
+        run: ruff check app tests
+
+      - name: Run Pytest unit & integration tests
+        working-directory: apps/ai-service
+        env:
+          ASR_PROVIDER: mock
+          LLM_PROVIDER: mock
+          EMBEDDING_PROVIDER: mock
+        run: pytest -v
