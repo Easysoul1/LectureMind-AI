@@ -90,3 +90,4 @@ apps/ai-service/.venv/bin/ruff check apps/ai-service/app apps/ai-service/tests
 8. [Detailed Setup & Troubleshooting Guide](docs/SETUP_GUIDE.md)
 9. [Deployment & Zero-Cost Guide](docs/DEPLOYMENT.md)
 10. [Hackathon Demonstration Playbook](docs/HACKATHON_DEMO.md)
+# LectureMind-AI
