@@ -246,8 +246,8 @@ export default function LectureDetailView({ token, lecture, canManage, onBack }:
   const currentStatus = statusData?.status ?? lecture.status;
 
   return (
-    <div>
-      <div className="card">
+    <div style={{ padding: 0 }}>
+      <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--line-light)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <div>
             <button onClick={onBack} style={{ marginRight: 10 }}>
@@ -293,7 +293,7 @@ export default function LectureDetailView({ token, lecture, canManage, onBack }:
       {error && <div className="error-box">{error}</div>}
 
       {/* All 9 Required Lecture Detail Tabs */}
-      <div className="nav-tabs">
+      <div className="nav-tabs" style={{ padding: '0 24px', marginTop: 16 }}>
         {(
           [
             ['overview', '1. Overview'],
