@@ -1,6 +1,6 @@
-# LectureMind AI
+# Aldii
 
-> **Configurable Branding:** Set `APP_NAME` and `INSTITUTION_NAME` in `.env` (defaults: `LectureMind AI` / `University of Ibadan Distance Learning Centre`).
+> **Configurable Branding:** Set `APP_NAME` and `INSTITUTION_NAME` in `.env` (defaults: `Aldii` / `University of Ibadan Distance Learning Centre`).
 
 An AI-powered academic learning companion designed to extend—not replace—the University of Ibadan Distance Learning Centre (UI DLC) LMS. It transforms 1–2 hour recorded virtual lectures into structured, searchable, timestamp-grounded learning resources with dedicated support for **Nigerian-accented English, Nigerian Pidgin, and English–Pidgin/Yoruba code-switching**.
 

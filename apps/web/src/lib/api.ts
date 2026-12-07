@@ -1,3 +1,5 @@
+import { mockApiRequest } from './mockApi';
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
 export interface UserInfo {
@@ -90,6 +92,12 @@ export async function apiRequest<T>(
     isFormData?: boolean;
   } = {},
 ): Promise<T> {
+  // Standalone demo mode (default): use seeded in-browser data so the frontend works without a backend.
+  const useMock = process.env.NEXT_PUBLIC_USE_MOCK !== 'false';
+  if (useMock) {
+    return mockApiRequest<T>(path, options);
+  }
+
   const headers: Record<string, string> = {};
   if (options.token) {
     headers.Authorization = `Bearer ${options.token}`;

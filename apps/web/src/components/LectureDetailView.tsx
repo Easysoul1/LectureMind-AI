@@ -158,6 +158,16 @@ export default function LectureDetailView({ token, lecture, canManage, onBack }:
     void refreshAll();
   }, [refreshAll]);
 
+  // Auto-refresh while processing so the demo feels live.
+  useEffect(() => {
+    const status = statusData?.status ?? lecture.status;
+    if (status !== 'QUEUED' && status !== 'PROCESSING') return;
+    const id = window.setInterval(() => {
+      void refreshAll();
+    }, 2000);
+    return () => window.clearInterval(id);
+  }, [statusData?.status, lecture.status, refreshAll]);
+
   async function handleRetry() {
     setBusy(true);
     setError(null);
@@ -248,7 +258,7 @@ export default function LectureDetailView({ token, lecture, canManage, onBack }:
             </strong>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            {lecture.isDemoCached && <span className="badge">Cached Demo Data</span>}
+            {lecture.isDemoCached && <span className="badge">Demo Data</span>}
             <span className={`badge ${currentStatus}`}>{currentStatus}</span>
             <button onClick={() => void refreshAll()}>Refresh</button>
             {canManage && currentStatus === 'FAILED' && (
@@ -515,7 +525,7 @@ export default function LectureDetailView({ token, lecture, canManage, onBack }:
 
       {tab === 'ask' && (
         <div className="card">
-          <h3>Ask AI Assistant (Grounded RAG with Timestamp Citations)</h3>
+          <h3>Ask Aldii (Grounded in Lecture)</h3>
           <form onSubmit={(e) => void handleAsk(e)}>
             <input
               value={questionInput}
@@ -523,7 +533,7 @@ export default function LectureDetailView({ token, lecture, canManage, onBack }:
               placeholder='e.g. "What did the lecturer say about recursion?"'
             />
             <button type="submit" className="primary" disabled={busy}>
-              {busy ? 'Retrieving & Answering...' : 'Ask Lecture AI'}
+              {busy ? 'Retrieving & Answering...' : 'Ask Aldii'}
             </button>
           </form>
 
@@ -566,7 +576,7 @@ export default function LectureDetailView({ token, lecture, canManage, onBack }:
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3>Practice Questions</h3>
               <button className="primary" onClick={() => void handleRegenerateQuiz()} disabled={busy}>
-                Generate / Refresh Quiz
+                Generate Quiz
               </button>
             </div>
             {questions.map((q, idx) => {

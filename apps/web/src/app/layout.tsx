@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 
-const appName = process.env.NEXT_PUBLIC_APP_NAME || 'LectureMind AI';
+const appName = process.env.NEXT_PUBLIC_APP_NAME || 'Aldii';
 const institution =
   process.env.NEXT_PUBLIC_INSTITUTION_NAME || 'University of Ibadan Distance Learning Centre';
 

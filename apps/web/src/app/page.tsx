@@ -13,7 +13,7 @@ import {
 
 type MainView = 'dashboard' | 'upload' | 'catchup';
 
-const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || 'LectureMind AI';
+const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || 'Aldii';
 const INSTITUTION =
   process.env.NEXT_PUBLIC_INSTITUTION_NAME || 'University of Ibadan Distance Learning Centre';
 
@@ -65,6 +65,16 @@ export default function HomePage() {
       void loadDashboard(token);
     }
   }, [token, loadDashboard]);
+
+  // Keep dashboard feeling live during demo processing.
+  useEffect(() => {
+    if (!token) return;
+    const hasActive = jobs.some((j) => j.status === 'QUEUED' || j.status === 'PROCESSING') ||
+      lectures.some((l) => l.status === 'QUEUED' || l.status === 'PROCESSING');
+    if (!hasActive) return;
+    const id = window.setInterval(() => { void loadDashboard(token); }, 2000);
+    return () => window.clearInterval(id);
+  }, [token, jobs, lectures, loadDashboard]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -153,9 +163,12 @@ export default function HomePage() {
   return (
     <div>
       <header className="header">
-        <div>
-          <h1>{APP_NAME}</h1>
-          <small>{INSTITUTION} — AI-Powered Learning Companion</small>
+        <div style={{ display: 'flex', alignItems: 'center' }}>
+          <span className="brand-mark" aria-hidden="true">A</span>
+          <div>
+            <h1>{APP_NAME}</h1>
+            <small>{INSTITUTION} — Learning Companion</small>
+          </div>
         </div>
         {user && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -172,7 +185,7 @@ export default function HomePage() {
           <div className="card" style={{ maxWidth: 520, margin: '40px auto' }}>
             <h2>Demo LMS Sign In</h2>
             <p style={{ color: 'var(--muted)', fontSize: '0.9rem' }}>
-              Sign in with a seeded University of Ibadan DLC demo account to test role and course authorization.
+              Sign in with a demo account to explore lectures, notes, summaries, and catch-up tools.
             </p>
             <div className="nav-tabs">
               <button type="button" onClick={() => setEmail('lecturer@dlc.ui.edu.ng')}>
@@ -192,7 +205,7 @@ export default function HomePage() {
               <label>Password</label>
               <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" required />
               <button type="submit" className="primary" disabled={busy}>
-                {busy ? 'Signing in...' : 'Sign In via Demo LMS'}
+                {busy ? 'Signing in...' : 'Sign In'}
               </button>
             </form>
           </div>
@@ -220,14 +233,14 @@ export default function HomePage() {
                   className={view === 'upload' ? 'active-tab' : ''}
                   onClick={() => setView('upload')}
                 >
-                  Upload & Process Lecture
+                  Upload Lecture
                 </button>
               )}
               <button
                 className={view === 'catchup' ? 'active-tab' : ''}
                 onClick={() => setView('catchup')}
               >
-                Catch-Up & Cross-Lecture Search
+                Catch-Up & Search
               </button>
               <button onClick={() => void loadDashboard(token)}>Refresh</button>
             </div>
@@ -254,7 +267,7 @@ export default function HomePage() {
                   </div>
 
                   <div className="card">
-                    <h3>System & AI Pipeline Status</h3>
+                    <h3>System & Processing Status</h3>
                     <p>
                       Overall Health:{' '}
                       <span className={`badge ${health?.status === 'ok' ? 'COMPLETED' : 'PROCESSING'}`}>
@@ -289,7 +302,7 @@ export default function HomePage() {
                           {lec.isDemoCached && <span className="badge">Cached Demo</span>}
                         </div>
                         <button className="primary" onClick={() => setSelectedLecture(lec)}>
-                          Open Lecture Intelligence →
+                          Open Lecture →
                         </button>
                       </div>
                     ))
@@ -321,9 +334,9 @@ export default function HomePage() {
 
             {view === 'upload' && (
               <div className="card" style={{ maxWidth: 640 }}>
-                <h3>Upload Recorded Lecture & Start AI Processing</h3>
+                <h3>Upload a Recorded Lecture</h3>
                 <p className="info-box" style={{ fontSize: '0.86rem' }}>
-                  Ensure institutional permission before uploading recordings to external free-tier AI providers.
+                  Upload a lecture recording to generate transcripts, notes, summaries, and practice questions. (Demo mode uses seeded processing.)
                 </p>
                 <form onSubmit={(e) => void handleUploadAndProcess(e)}>
                   <label>Course</label>

@@ -191,7 +191,7 @@ export default function CatchUpView({
               placeholder="Ask a question spanning all lectures in this course..."
             />
             <button type="submit" className="primary" disabled={busy}>
-              Ask Course AI
+              Ask Aldii
             </button>
           </form>
           {courseAnswer && (
